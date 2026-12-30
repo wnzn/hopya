@@ -29,7 +29,7 @@ export async function readTableSnapshot<T>(userId: string, wid: string, tableId:
     const result = link
       ? await sqlTables.readSnapshot(userId, link, (columns, read) => work(columns, cursor => read(20, cursor), checkpoint), checkpoint)
       : await db.snapshot(async snapshot => {
-        const columns = (await snapshot.all<Parameters<typeof decodeTableColumn>[0]>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
+        const columns = (await snapshot.all<Parameters<typeof decodeTableColumn>[0]>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
         return work(columns, async cursor => {
           const key: string[] | undefined = cursor ? JSON.parse(cursor) : undefined
           const rows = await snapshot.all<Parameters<typeof decodeTableRecord>[0]>(`SELECT id,workspaceId,tableId,data,createdAt,updatedAt FROM table_records WHERE workspaceId=? AND tableId=? ${key ? 'AND (createdAt>? OR (createdAt=? AND id>?))' : ''} ORDER BY createdAt,id LIMIT 20`, wid, tableId, ...(key ? [key[0], key[0], key[1]] : []))

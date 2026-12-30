@@ -291,6 +291,7 @@ export type TableColumn = {
   name: string;
   type: TableColumnType;
   options: string[];
+  optionColors: Record<string, string>;
   position: number;
   createdAt: string;
   updatedAt: string;

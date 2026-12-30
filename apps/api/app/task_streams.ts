@@ -151,7 +151,7 @@ export async function streamTasks(ctx: HttpContext, exporting: boolean): Promise
 
   async function* parts(workspace: unknown): AsyncGenerator<string> {
     if (exporting) {
-      yield `{"version":8,"exportedAt":${JSON.stringify(new Date().toISOString())},"workspace":${encodeRecord(workspace)},"nodes":[`
+      yield `{"version":9,"exportedAt":${JSON.stringify(new Date().toISOString())},"workspace":${encodeRecord(workspace)},"nodes":[`
       yield* records(`SELECT ${nodeColumns}`,
         'FROM nodes WHERE workspaceId=?', [wid], ['createdAt', 'id'])
       yield '],"documents":['
@@ -163,7 +163,7 @@ export async function streamTasks(ctx: HttpContext, exporting: boolean): Promise
       yield '],"tables":['
       if (canReadTables) yield* records('SELECT id,workspaceId,parentId,name,icon,color,createdAt,updatedAt', 'FROM tables WHERE workspaceId=?', [wid], ['createdAt', 'id'])
       yield '],"tableColumns":['
-      if (canReadTables) yield* records('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt', 'FROM table_columns WHERE workspaceId=?', [wid], ['tableId', 'position', 'id'],
+      if (canReadTables) yield* records('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt', 'FROM table_columns WHERE workspaceId=?', [wid], ['tableId', 'position', 'id'],
         (row) => decodeTableColumn(row as Parameters<typeof decodeTableColumn>[0]))
       yield '],"tableRecords":['
       if (canReadTables) yield* records('SELECT id,workspaceId,tableId,data,createdAt,updatedAt', 'FROM table_records WHERE workspaceId=?', [wid], ['tableId', 'createdAt', 'id'],

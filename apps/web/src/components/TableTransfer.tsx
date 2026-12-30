@@ -51,7 +51,7 @@ export default function TableTransfer({ detail, table, onImported, onBusyChange,
     {result && <p role="status">Imported {result.imported} records. <a href={`/app?workspace=${detail.workspace.id}&node=${result.table.id}`}>Open {result.table.name}</a></p>}
     {writable && <form className="stack" onSubmit={runImport}>
       <h3>Import records</h3>
-      <p className="muted">Append CSV or JSON to a local Table, or create a new Table. Imports are atomic: up to 500 records and 1 MB per file. CSV headers match column names; new CSV columns start as text. Hopya JSON retains column types, empty values, and select options.</p>
+      <p className="muted">Append CSV or JSON to a local Table, or create a new Table. Imports are atomic: up to 500 records and 1 MB per file. CSV headers match column names; new CSV columns start as text. Hopya JSON retains column types, empty values, and select options with colors. Appending uses the destination&apos;s existing options and colors.</p>
       {!table && <label>Destination Table<Select value={target} onChange={event => setTarget(event.target.value)} disabled={busy}>
         <option value="">Create a new Table</option>{detail.tables?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </Select></label>}
@@ -68,7 +68,7 @@ export default function TableTransfer({ detail, table, onImported, onBusyChange,
       <div className="button-group"><button className="primary" disabled={busy || !data.trim()}>{busy ? "Working..." : target ? "Append records" : "Import new Table"}</button></div>
     </form>}
     {readable && <div className="stack">
-      <h3>Export records</h3><p className="muted">Downloads every record from a consistent snapshot, including records not loaded in the grid. CSV is for spreadsheets; JSON preserves types and exact empty values. Live Tables export their source data.</p>
+      <h3>Export records</h3><p className="muted">Downloads every record from a consistent snapshot, including records not loaded in the grid. CSV is for spreadsheets; JSON preserves types, option colors and exact empty values. Live Tables export their source data.</p>
       {!table && <label>Source Table<Select value={exportTarget} onChange={event => setExportTarget(event.target.value)} disabled={busy}>
         <option value="">Choose a Table</option>{detail.tables?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </Select></label>}

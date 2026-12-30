@@ -1,0 +1,25 @@
+/* Only bounded token/metric values come from theme files, never CSS selectors. */
+:root[data-custom-theme] :is(.sidebar, .mobile-bar) :focus-visible { outline-color: var(--focus); }
+:root[data-theme-control-radius] :where(button, .button, input, select, textarea) { --control-radius: var(--theme-control-radius); }
+:root[data-theme-control-radius] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, .custom-select-trigger, .list-controls-disclosure, .date-toolbar button, .heading-actions button, .table-resource-toolbar button, .filters > button, .column-order-item button, .theme-manager-actions button, .modal-actions button) { border-radius: var(--theme-control-radius) !important; }
+:root[data-theme-panel-radius] :is(.modal, .board-column, .board-task, .task-card, .task-table-scroll, .table-resource-frame, .list-filter-panel, .table-column-form, .table-transfer-panel, .calendar-scroll, .gantt-scroll, .empty, .theme-editor) { border-radius: var(--theme-panel-radius) !important; }
+:root[data-theme-panel-radius] .table-resource-frame > .table-filter-panel { border-radius: 0 !important; }
+:root[data-theme-panel-radius] .move-label { border-radius: 0 0 var(--theme-panel-radius) var(--theme-panel-radius); }
+:root[data-theme-popover-radius] :is(.select-menu, .table-options-menu, .task-sort-menu, .account-links, .hierarchy-node-menu, .resource-icon-panel) { border-radius: var(--popover-radius) !important; }
+.theme-manager-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.theme-manager-actions > button { min-height: 44px; }
+.theme-manager-actions > a { font-size: 12px; }
+.theme-option-origin { display: block; padding: 0 4px 4px; color: var(--ink-soft); font-size: 10px; font-weight: 400; }
+.theme-option:has(input:disabled) { cursor: default; }
+.theme-editor { padding: 16px; border: 1px solid var(--line); border-radius: var(--popover-radius); background: var(--surface); min-width: 0; }
+.theme-editor > h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.theme-editor > .muted { margin: 0; font-size: 12px; }
+.theme-editor-group { padding: 12px; border: 1px solid var(--line); border-radius: var(--control-radius, 6px); min-width: 0; }
+.theme-editor-group > summary { cursor: pointer; font-size: 12px; font-weight: 600; min-height: 32px; overflow-wrap: anywhere; }
+.theme-token-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.theme-token-field { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: end; min-width: 0; }
+.theme-token-field > input[type="color"] { width: 44px; height: 44px; padding: 4px; }
+.theme-token-field label { overflow-wrap: anywhere; }
+.theme-editor-group > :is(.form-grid, .theme-token-grid) { margin-top: 8px; }
+@media (max-width: 900px) { .theme-token-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .theme-editor { padding: 12px; } .theme-editor-group > summary { min-height: 44px; } }

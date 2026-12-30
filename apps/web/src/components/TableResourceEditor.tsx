@@ -17,8 +17,10 @@ import { listSortLabels } from "../lib/list-view";
 import { Empty, ErrorNotice } from "./Shared";
 import Select from "./Select";
 import SolidIcon from "./SolidIcon";
+import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "./ObsidianTable";
 import TableTransfer from "./TableTransfer";
 import { TableFilters, TableMenu, TableNumberDisplay } from "./TableControls";
+import { TableSelectBadge, TableSelectOptions, TableSelectOptionsDialog, tableOptionColor, tableOptionDrafts, tableOptionsInput } from "./TableSelectOptions";
 import "../styles/table-resource.css";
 
 const columnTypes: TableColumnType[] = ["text", "number", "date", "datetime", "checkbox", "select"];
@@ -32,10 +34,6 @@ function TypeBadge({ column }: { column: TableColumn }) {
     {column.primaryKey ? <SolidIcon name="lock" /> : column.type === "text" ? "Aa" : column.type === "number" ? "#"
       : <SolidIcon name={column.type === "date" ? "calendar" : column.type === "datetime" ? "clock" : column.type === "checkbox" ? "check" : "chevronDown"} />}
   </span>;
-}
-
-function optionsFromInput(value: string) {
-  return [...new Set(value.split(/\r?\n/).map(option => option.trim()).filter(Boolean))];
 }
 
 function displayValue(column: TableColumn, value: TableValue | undefined, format?: TableNumberFormat) {
@@ -96,7 +94,7 @@ type CellDraft = {
 function TableCreateOnly({ detail, table }: { detail: Detail; table: TableSummary }) {
   const tablePath = `${workspacePath(detail.workspace.id)}/tables/${table.id}`;
   const [columnType, setColumnType] = useState<TableColumnType>("text");
-  const [columnOptions, setColumnOptions] = useState("");
+  const [columnOptions, setColumnOptions] = useState(() => tableOptionDrafts());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
@@ -106,16 +104,15 @@ function TableCreateOnly({ detail, table }: { detail: Detail; table: TableSummar
     if (busy) return;
     const form = event.currentTarget;
     const name = String(new FormData(form).get("name") ?? "").trim();
-    const options = optionsFromInput(columnOptions);
-    if (!name || (columnType === "select" && !options.length)) {
-      setError(columnType === "select" ? "Enter a column name and at least one select option." : "Enter a column name.");
-      return;
-    }
+    if (!name) { setError("Enter a column name."); return; }
+    let choices = {};
+    try { if (columnType === "select") choices = tableOptionsInput(columnOptions); }
+    catch (cause) { setError(message(cause)); return; }
     setBusy(true); setError(""); setResult("");
     try {
-      await api(`${tablePath}/columns`, "POST", { name, type: columnType, ...(columnType === "select" ? { options } : {}) });
+      await api(`${tablePath}/columns`, "POST", { name, type: columnType, ...choices });
       form.reset();
-      setColumnOptions("");
+      setColumnOptions(tableOptionDrafts());
       setResult("Column created.");
     } catch (cause) { setError(message(cause)); }
     finally { setBusy(false); }
@@ -136,11 +133,11 @@ function TableCreateOnly({ detail, table }: { detail: Detail; table: TableSummar
     <ErrorNotice error={error} />
     {result && <p role="status">{result}</p>}
     <form className="table-column-form" onSubmit={addColumn}>
-      <label>Column name<input name="name" required maxLength={120} /></label>
-      <label>Type<Select value={columnType} onChange={event => setColumnType(event.target.value as TableColumnType)}>
+      <label>Column name<input name="name" required maxLength={120} disabled={busy} /></label>
+      <label>Type<Select value={columnType} disabled={busy} onChange={event => setColumnType(event.target.value as TableColumnType)}>
         {columnTypes.map(type => <option key={type} value={type}>{type === "datetime" ? "Date and time" : type[0]!.toUpperCase() + type.slice(1)}</option>)}
       </Select></label>
-      {columnType === "select" && <label>Select options<textarea value={columnOptions} onChange={event => setColumnOptions(event.target.value)} rows={3} placeholder="One option per line" required /></label>}
+      {columnType === "select" && <TableSelectOptions value={columnOptions} onChange={setColumnOptions} disabled={busy} />}
       <div className="modal-actions"><button className="primary" disabled={busy}>{busy ? "Adding..." : "Add column"}</button></div>
     </form>
     <button type="button" disabled={busy} onClick={addRecord}><SolidIcon name="plus" /> Add empty record</button>
@@ -166,7 +163,8 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
   const [busy, setBusy] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
   const [columnType, setColumnType] = useState<TableColumnType>("text");
-  const [columnOptions, setColumnOptions] = useState("");
+  const [columnOptions, setColumnOptions] = useState(() => tableOptionDrafts());
+  const [editingOptions, setEditingOptions] = useState<TableColumn | null>(null);
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null);
   const [columnName, setColumnName] = useState("");
   const [columnConflict, setColumnConflict] = useState(false);
@@ -297,20 +295,20 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
 
   async function addColumn(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
-    const options = optionsFromInput(columnOptions);
-    if (!name || (columnType === "select" && !options.length)) {
-      setError(columnType === "select" ? "Enter a column name and at least one select option." : "Enter a column name.");
-      return;
-    }
+    if (!name) { setError("Enter a column name."); return; }
+    let choices = {};
+    try { if (columnType === "select") choices = tableOptionsInput(columnOptions); }
+    catch (cause) { setError(message(cause)); return; }
     setBusy(true); setError("");
     try {
       const created = await api<TableColumn>(`${tablePath}/columns`, "POST", {
-        name, type: columnType, ...(columnType === "select" ? { options } : {}),
+        name, type: columnType, ...choices,
       });
       setColumns(current => [...current, created].sort((a, b) => a.position - b.position));
       setSummaryRevision(value => value + 1);
-      setAddingColumn(false); setColumnType("text"); setColumnOptions("");
+      setAddingColumn(false); setColumnType("text"); setColumnOptions(tableOptionDrafts());
       if (queried) setRevision(value => value + 1);
       requestAnimationFrame(() => document.getElementById("table-options")?.focus());
     } catch (cause) { setError(message(cause)); }
@@ -397,7 +395,7 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
   }
 
   function editCell(record: TableRecord, column: TableColumn, replacement?: string) {
-    if (!writable || column.readOnly || busy || cell || transferring || addingColumn || renamingColumn) return;
+    if (!writable || column.readOnly || busy || cell || transferring || addingColumn || renamingColumn || editingOptions) return;
     const value = record.values[column.id];
     const draft = tableCellDraft(column, value);
     cellTrigger.current = `cell-trigger-${record.id}-${column.id}`;
@@ -492,7 +490,7 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
     <p role="status">Loading columns and records...</p>
   </section>;
   const interactionBusy = loading || busy || loadingMore || transferring;
-  const hasDraft = cell !== null || addingColumn || renamingColumn !== null;
+  const hasDraft = cell !== null || addingColumn || renamingColumn !== null || editingOptions !== null;
   const activeRecord = records.find(record => record.id === selection?.recordId) ?? records[0];
   const activeColumn = columns.find(column => column.id === selection?.columnId) ?? columns[0];
   const localDeletable = deletable && !source;
@@ -531,26 +529,26 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
     <ErrorNotice error={error} />
     {notice && <p className="view-help" role="status">{notice}</p>}
     {addingColumn && <form className="table-column-form" onSubmit={addColumn}>
-      <label>Column name<input name="name" autoFocus required maxLength={120} /></label>
-      <label>Type<Select value={columnType} onChange={event => setColumnType(event.target.value as TableColumnType)}>
+      <label>Column name<input name="name" autoFocus required maxLength={120} disabled={busy} /></label>
+      <label>Type<Select value={columnType} disabled={busy} onChange={event => setColumnType(event.target.value as TableColumnType)}>
         {columnTypes.map(type => <option key={type} value={type}>{type === "datetime" ? "Date and time" : type[0]!.toUpperCase() + type.slice(1)}</option>)}
       </Select></label>
-      {columnType === "select" && <label>Select options<textarea value={columnOptions} onChange={event => setColumnOptions(event.target.value)} rows={3} placeholder="One option per line" required /></label>}
+      {columnType === "select" && <TableSelectOptions value={columnOptions} onChange={setColumnOptions} disabled={busy} />}
       <div className="modal-actions"><button type="button" disabled={busy} onClick={() => { setAddingColumn(false); requestAnimationFrame(() => document.getElementById("table-options")?.focus()); }}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Adding..." : "Add column"}</button></div>
     </form>}
     {loading ? <p role="status">Loading records…</p> : loadError ? <div><ErrorNotice error={loadError} /><button type="button" onClick={() => setRevision(value => value + 1)}>Retry loading table</button>{queried && <button type="button" onClick={() => setView({ filters: [], sort: null })}>Clear filters and ordering</button>}</div> : !columns.length ? <><Empty title="Add the first column" action={writable ? <button className="primary" disabled={interactionBusy || hasDraft} onClick={() => setAddingColumn(true)}>Add column</button> : undefined}>
       {writable ? "Columns define the values each record can hold." : "This table does not have any columns yet."}
     </Empty>{records.length > 0 && <div className="table-resource-scroll" tabIndex={0} aria-label="Table records">
-      <table><thead><tr><th scope="col">Record</th>{deletable && <th scope="col" className="table-record-action-heading"><span className="sr-only">Record actions</span></th>}</tr></thead>
-        <tbody>{records.map((record, index) => <tr key={record.id}><td>Record {index + 1}</td>{deletable && <td className="table-record-actions"><button type="button" className="danger" aria-label={`Delete record ${index + 1}`} disabled={interactionBusy} onClick={() => deleteRecord(record)}><SolidIcon name="trash" /></button></td>}</tr>)}</tbody>
-      </table>
+      <Table><TableHeader><TableRow><TableHead scope="col">Record</TableHead>{deletable && <TableHead scope="col" className="table-record-action-heading"><span className="sr-only">Record actions</span></TableHead>}</TableRow></TableHeader>
+        <TableBody>{records.map((record, index) => <TableRow key={record.id}><TableCell>Record {index + 1}</TableCell>{deletable && <TableCell className="table-record-actions"><button type="button" className="danger" aria-label={`Delete record ${index + 1}`} disabled={interactionBusy} onClick={() => deleteRecord(record)}><SolidIcon name="trash" /></button></TableCell>}</TableRow>)}</TableBody>
+      </Table>
     </div>}</> : <div className="table-resource-scroll" role="region" aria-label="Table records, scroll horizontally for more columns" tabIndex={0}>
-      <table style={{ width: `calc(48px + ${columns.length} * var(--table-column-width) + ${localDeletable ? 52 : 0}px)` }}>
+      <Table style={{ width: `calc(48px + ${columns.length} * var(--table-column-width) + ${localDeletable ? 52 : 0}px)` }}>
         <colgroup><col style={{ width: 48 }} />{columns.map(column => <col key={column.id} />)}{localDeletable && <col style={{ width: 52 }} />}</colgroup>
-        <thead><tr><th scope="col" className="table-row-number"><span className="sr-only">Row number</span>#</th>{columns.map((column, columnIndex) => {
+        <TableHeader><TableRow><TableHead scope="col" className="table-row-number"><span className="sr-only">Row number</span>#</TableHead>{columns.map((column, columnIndex) => {
           const direction = view.sort?.columnId === column.id ? view.sort.direction : null;
           const labels = listSortLabels(column.type === "datetime" ? "date" : column.type === "select" ? "text" : column.type);
-          return <th key={column.id} scope="col" data-type={column.type} aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}>
+          return <TableHead key={column.id} scope="col" data-type={column.type} aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}>
           <div className="table-column-heading">
           {renamingColumn === column.id ? <form className="table-column-rename" onSubmit={event => renameColumn(event, column)}>
             <label className="sr-only" htmlFor={`column-${column.id}`}>Rename {column.name}</label>
@@ -563,6 +561,7 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
             { label: labels.desc, icon: "arrowDown", checked: direction === "desc", action: () => orderBy(column, "desc") },
             { label: "Clear ordering", icon: "x", disabled: !direction, action: () => orderBy(column, null) },
             ...(column.type === "number" ? [{ label: "Number display…", icon: "settings" as const, separator: true, action: () => setFormattingColumn(column) }] : []),
+            ...(writable && !source && column.type === "select" ? [{ label: "Edit options…", icon: "settings" as const, separator: true, action: () => setEditingOptions(column) }] : []),
             ...(writable && !source ? [{ label: "Rename column", icon: "pencil" as const, separator: true, action: () => { setRenamingColumn(column.id); setColumnName(column.name); setColumnConflict(false); } },
               ...(deletable ? [{ label: "Delete column", icon: "trash" as const, danger: true, action: () => { void deleteColumn(column); } }] : [])] : []),
           ]}>
@@ -570,12 +569,12 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
             <span className="table-column-indicators">{direction && <SolidIcon name={direction === "asc" ? "arrowUp" : "arrowDown"} className="solid-icon table-sort-indicator" />}<SolidIcon name="chevronDown" className="solid-icon table-column-chevron" /></span>
           </TableMenu>}
           </div>
-        </th>; })}{localDeletable && <th scope="col" className="table-record-action-heading"><span className="sr-only">Record actions</span></th>}</tr></thead>
-        <tbody>{records.map((record, recordIndex) => <tr key={record.id}><th scope="row" className="table-row-number">{recordIndex + 1}</th>{columns.map(column => {
+        </TableHead>; })}{localDeletable && <TableHead scope="col" className="table-record-action-heading"><span className="sr-only">Record actions</span></TableHead>}</TableRow></TableHeader>
+        <TableBody>{records.map((record, recordIndex) => <TableRow key={record.id}><TableHead scope="row" className="table-row-number">{recordIndex + 1}</TableHead>{columns.map(column => {
           const editing = cell?.recordId === record.id && cell.columnId === column.id;
           const selected = activeRecord?.id === record.id && activeColumn?.id === column.id;
           const displayed = displayValue(column, record.values[column.id], numberFormats[column.id]);
-          return <td key={column.id} className={`${selected ? "is-selected" : ""}${editing ? " is-editing" : ""}`} data-type={column.type}>{editing && cell ? <form className="table-cell-editor" onSubmit={event => { event.preventDefault(); void saveCell(record, column, destination(record, column, "Enter")); }} onKeyDown={event => {
+          return <TableCell key={column.id} className={`${selected ? "is-selected" : ""}${editing ? " is-editing" : ""}`} data-type={column.type}>{editing && cell ? <form className="table-cell-editor" onSubmit={event => { event.preventDefault(); void saveCell(record, column, destination(record, column, "Enter")); }} onKeyDown={event => {
             if (event.nativeEvent.isComposing) return;
             if (event.key === "Escape" && !cell.busy) { event.preventDefault(); closeCell(); }
             if (event.key === "Tab" && event.target instanceof HTMLInputElement && event.target.type !== "checkbox") {
@@ -587,7 +586,7 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
              {column.type === "checkbox" ? <span className="table-checkbox-input"><input id={`cell-${record.id}-${column.id}`} autoFocus type="checkbox" checked={cell.checked === true}
                ref={input => { if (input) input.indeterminate = cell.checked === null; }} disabled={cell.busy}
                onChange={event => setCell(current => current ? { ...current, checked: event.target.checked } : current)} /><span>{cell.checked === null ? "Empty" : cell.checked ? "Checked" : "Unchecked"}</span></span>
-              : column.type === "select" ? <Select id={`cell-${record.id}-${column.id}`} autoFocus value={cell.draft} disabled={cell.busy} onChange={event => setCell(current => current ? { ...current, draft: event.target.value } : current)}><option value="">Empty</option>{column.options.map(option => <option key={option} value={option}>{option}</option>)}</Select>
+              : column.type === "select" ? <Select id={`cell-${record.id}-${column.id}`} autoFocus value={cell.draft} disabled={cell.busy} triggerLabel={cell.draft ? <TableSelectBadge value={cell.draft} color={tableOptionColor(column, cell.draft)} /> : "Empty"} onChange={event => setCell(current => current ? { ...current, draft: event.target.value } : current)}><option value="">Empty</option>{column.options.map(option => <option key={option} value={option}>{option}</option>)}</Select>
               : <input id={`cell-${record.id}-${column.id}`} autoFocus type={column.type === "text" ? "text" : column.type === "number" ? "number" : column.type === "date" ? "date" : "datetime-local"} step={column.type === "number" || column.type === "datetime" ? "any" : undefined} value={cell.draft} disabled={cell.busy} onChange={event => setCell(current => current ? { ...current, draft: event.target.value } : current)} />}
               <span className="table-cell-actions"><button aria-label={`Save ${column.name} for record ${recordIndex + 1}`} disabled={cell.busy || cell.conflict}><SolidIcon name="check" /></button><button type="button" aria-label={`Cancel editing ${column.name} for record ${recordIndex + 1}`} disabled={cell.busy} onClick={() => closeCell()}><SolidIcon name="x" /></button></span>
              {column.type === "checkbox" && cell.checked !== null && <button type="button" className="table-cell-clear" disabled={cell.busy}
@@ -601,22 +600,22 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
                onDoubleClick={() => editCell(record, column)} onKeyDown={event => cellKey(event, record, column)}
                onCopy={event => { event.clipboardData.setData("text/plain", String(record.values[column.id] ?? "")); event.preventDefault(); }}
                onPaste={event => { if (writable && !column.readOnly && ["text", "number"].includes(column.type)) { event.preventDefault(); editCell(record, column, event.clipboardData.getData("text/plain")); } }}>
-               <span>{record.values[column.id] == null || record.values[column.id] === "" ? "" : column.type === "checkbox" ? <SolidIcon name={record.values[column.id] ? "check" : "minus"} /> : displayed}</span>
-             </button>}</td>;
-          })}{localDeletable && <td className="table-record-actions"><button type="button" className="danger" aria-label={`Delete record ${recordIndex + 1}`} disabled={interactionBusy || cell !== null} onClick={() => deleteRecord(record)}><SolidIcon name="trash" /></button></td>}</tr>)}
-        {!records.length && <tr><td colSpan={columns.length + 1 + (localDeletable ? 1 : 0)} className="table-record-empty">{view.filters.length ? "No records match these filters." : `No records yet.${writable && !source ? " Add one to start entering values." : ""}`}</td></tr>}</tbody>
-        <tfoot><tr><th scope="row" className="table-row-number"><span className="sr-only">Column calculations across all records</span></th>{columns.map(column => {
+                {column.type === "select" && typeof record.values[column.id] === "string" && record.values[column.id] !== "" ? <TableSelectBadge value={displayed} color={tableOptionColor(column, displayed)} /> : <span>{record.values[column.id] == null || record.values[column.id] === "" ? "" : column.type === "checkbox" ? <SolidIcon name={record.values[column.id] ? "check" : "minus"} /> : displayed}</span>}
+             </button>}</TableCell>;
+          })}{localDeletable && <TableCell className="table-record-actions"><button type="button" className="danger" aria-label={`Delete record ${recordIndex + 1}`} disabled={interactionBusy || cell !== null} onClick={() => deleteRecord(record)}><SolidIcon name="trash" /></button></TableCell>}</TableRow>)}
+        {!records.length && <TableRow><TableCell colSpan={columns.length + 1 + (localDeletable ? 1 : 0)} className="table-record-empty">{view.filters.length ? "No records match these filters." : `No records yet.${writable && !source ? " Add one to start entering values." : ""}`}</TableCell></TableRow>}</TableBody>
+        <TableFooter><TableRow><TableHead scope="row" className="table-row-number"><span className="sr-only">Column calculations across all records</span></TableHead>{columns.map(column => {
           const calculation = calculations[column.id] ?? "none";
           const label = calculation === "none" ? "Calculate" : `${tableCalculationLabels[calculation]} · ${summaryError ? "Unavailable" : calculationValue(column, calculation, summaryData, numberFormats[column.id] ?? defaultTableNumberFormat)}`;
-          return <td key={column.id} className="table-summary-cell">
+          return <TableCell key={column.id} className="table-summary-cell">
             <Select className="table-summary-select" value={calculation} triggerLabel={label}
               aria-label={`${column.name} calculation: ${label}. Includes all ${view.filters.length ? "matching " : ""}records.`}
               onChange={event => setCalculations(current => ({ ...current, [column.id]: event.target.value as TableCalculation }))}>
               {tableCalculationsFor(column).map(option => <option key={option} value={option}>{tableCalculationLabels[option]}</option>)}
             </Select>
-          </td>;
-        })}{localDeletable && <td className="table-record-actions" />}</tr></tfoot>
-      </table>
+          </TableCell>;
+        })}{localDeletable && <TableCell className="table-record-actions" />}</TableRow></TableFooter>
+      </Table>
     </div>}
     </div>
     {summariesEnabled && !loadError && <div className="table-summary-status" role="status">
@@ -629,5 +628,17 @@ function TableReadableEditor({ detail, table, currentUserId }: { detail: Detail;
       <p className="table-keyboard-help">Click to select · Enter/F2, double-click or tap the selected cell to edit · Arrow keys to move · Tab to save and advance · Escape to cancel</p>
     </div>
     {formattingColumn && <TableNumberDisplay column={formattingColumn} value={numberFormats[formattingColumn.id] ?? defaultTableNumberFormat} onSave={saveNumberFormat} onClose={() => setFormattingColumn(null)} />}
+    {editingOptions && <TableSelectOptionsDialog key={editingOptions.id} column={editingOptions} tablePath={tablePath} onUpdated={updated => {
+      setColumns(current => current.map(column => column.id === updated.id ? updated : column));
+      if (queried) setRevision(value => value + 1);
+    }} onClose={() => {
+      const id = editingOptions.id;
+      setEditingOptions(null);
+      requestAnimationFrame(() => {
+        const trigger = document.getElementById(`table-order-${id}`) as HTMLButtonElement | null;
+        if (!trigger || trigger.disabled) headerAfterLoad.current = `table-order-${id}`;
+        else trigger.focus();
+      });
+    }} />}
   </section>;
 }

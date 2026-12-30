@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import TaskTable from "./TaskTable";
 import Select from "./Select";
 import SolidIcon from "./SolidIcon";
+import { Badge } from "./ObsidianBadge";
 import BodyImageCarousel from './BodyImageCarousel';
 import {
   api,
@@ -53,10 +54,10 @@ type Props = {
 
 export function Status({ status, name, color }: { status: Item["status"]; name?: string; color?: string }) {
   return (
-    <span className={`status status-badge status-${status}`} style={color ? statusStyle(color) : undefined}>
+    <Badge className={`status status-badge status-${status}`} style={color ? statusStyle(color) : undefined}>
       <i aria-hidden="true" style={color ? { background: "currentColor" } : undefined} />
       {name || label(status)}
-    </span>
+    </Badge>
   );
 }
 function TaskCard({ item, onOpen, detail, variant = "board" }: { item: Item; onOpen: Props["onOpen"]; detail?: Detail; variant?: "board" | "gallery" }) {
@@ -66,15 +67,15 @@ function TaskCard({ item, onOpen, detail, variant = "board" }: { item: Item; onO
   const meta = <div className="task-meta">
     <span className="task-meta-main">
       {variant === "gallery" && <Status status={item.status} name={configuredStatus?.name} color={configuredStatus?.color} />}
-      <span className={`priority priority-${item.priority}`}>{label(item.priority)}</span>
+      <Badge className={`priority priority-${item.priority}`}>{label(item.priority)}</Badge>
     </span>
     {taskDate && <time dateTime={taskDate}>{item.dueDate ? "Due " : "Starts "}{parseDate(taskDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}
   </div>;
   const tags = item.tags.length > 0 && <div className="tags tag-list">
-    {item.tags.map((tag) => <span className="tag-badge" title={variant === "gallery" ? tag : undefined} style={tagStyle(detail, item.nodeId, tag)} key={tag}>{tag}</span>)}
+    {item.tags.map((tag) => <Badge className="tag-badge" title={variant === "gallery" ? tag : undefined} style={tagStyle(detail, item.nodeId, tag)} key={tag}>{tag}</Badge>)}
   </div>;
   if (variant === "gallery") return (
-    <article className="task-card task-card--gallery" data-task-id={item.id}>
+    <article className="task-card task-card--gallery" data-slot="card" data-task-id={item.id}>
       <BodyImageCarousel description={item.description} title={item.title} onOpen={() => onOpen(item)} />
       <button type="button" className="task-card-footer gallery-task-open" onClick={() => onOpen(item)} aria-label={`Open task: ${item.title}`}>
         <strong title={item.title}>{item.title}</strong>
@@ -84,11 +85,11 @@ function TaskCard({ item, onOpen, detail, variant = "board" }: { item: Item; onO
     </article>
   );
   return (
-    <button className="task-card task-card--board" data-task-id={item.id} onClick={() => onOpen(item)}>
+    <button className="task-card task-card--board" data-slot="card" data-task-id={item.id} onClick={() => onOpen(item)}>
       <span className="task-card-board-header"><strong>{item.title}</strong></span>
       <span className="task-card-board-body">{item.description ? plainText(item.description).slice(0, 280) : "\u00a0"}</span>
       <span className="task-card-board-footer">
-        <span className="task-card-footer-row"><strong className="task-card-footer-label">Priority</strong><span className={`priority priority-${item.priority}`}>{label(item.priority)}</span></span>
+        <span className="task-card-footer-row"><strong className="task-card-footer-label">Priority</strong><Badge className={`priority priority-${item.priority}`}>{label(item.priority)}</Badge></span>
         <span className="task-card-footer-row"><strong className="task-card-footer-label">Assignee</strong><span className="task-card-footer-value task-card-assignee">{assignee}</span></span>
         <span className="task-card-footer-row"><strong className="task-card-footer-label">Due date</strong>{item.dueDate
           ? <time className="task-card-footer-value" dateTime={item.dueDate}>{parseDate(item.dueDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>

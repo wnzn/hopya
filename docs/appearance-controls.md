@@ -28,7 +28,7 @@ Migration `0009_resource_appearance` adds nullable `icon` and `color` columns to
 
 `app/appearance.ts` supplies the existing icon allowlist and color normalization to nodes, documents and tables. Icons are catalog IDs, not SVG/HTML; colors are lowercase six-digit hex strings, with the established named-color aliases accepted on input. Null clears either field. Document/Table create and PATCH routes accept the fields, and their individual reads, hierarchy summaries and complete workspace exports include them. PATCH requires the current `expectedUpdatedAt`. Document appearance edits advance metadata attribution/version while preserving body text and `bodyRevision`/quote anchors.
 
-Complete workspace exports include appearance (the current image-aware format is version 8). Per-Table CSV/typed-JSON transfer is still a columns/records transfer and does not round-trip appearance; use the workspace export for that metadata.
+Complete workspace exports include appearance (the current format is version 9). Per-Table typed JSON version 2 preserves column option colors, but CSV/typed-JSON transfer does not round-trip the Table's resource icon/color; use the workspace export for that metadata.
 
 ## Implementation And Verification
 

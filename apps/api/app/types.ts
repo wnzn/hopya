@@ -33,6 +33,7 @@ export interface TableMetadata extends ResourceAppearance {
 export interface TableColumn {
   readOnly?: boolean; sourceType?: string; primaryKey?: boolean
   id: string; workspaceId: string; tableId: string; name: string; type: TableColumnType; options: string[]
+  optionColors: Record<string, string>
   position: number; createdAt: string; updatedAt: string
 }
 export interface TableRecord {

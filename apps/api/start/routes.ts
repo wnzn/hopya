@@ -92,7 +92,7 @@ router.group(() => {
   router.delete('/workspaces/:wid/tables/:id', async (ctx) => tableService.deleteTable((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id))
   router.get('/workspaces/:wid/tables/:id/columns', async (ctx) => tableService.listColumns((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id))
   router.post('/workspaces/:wid/tables/:id/columns', async (ctx) => created(ctx, async () => tableService.createColumn((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.request.body())))
-  router.patch('/workspaces/:wid/tables/:id/columns/:columnId', async (ctx) => tableService.renameColumn((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.params.columnId, ctx.request.body()))
+  router.patch('/workspaces/:wid/tables/:id/columns/:columnId', async (ctx) => tableService.updateColumn((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.params.columnId, ctx.request.body()))
   router.delete('/workspaces/:wid/tables/:id/columns/:columnId', async (ctx) => tableService.deleteColumn((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.params.columnId))
   router.get('/workspaces/:wid/tables/:id/records', async (ctx) => tableService.pageRecords((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.request.qs()))
   router.post('/workspaces/:wid/tables/:id/records', async (ctx) => created(ctx, async () => tableService.createRecord((await authenticate(ctx)).id, ctx.params.wid, ctx.params.id, ctx.request.body())))

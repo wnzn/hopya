@@ -46,6 +46,14 @@ export default function Help() {
                     controls to mark entries read or unread and delete them.
                   </li>
                   <li>
+                    <strong>Account settings → Appearance</strong> offers Hopya Classic
+                    (the original look), Hopya Next (ObsidianUI styling), and a
+                    downloadable Barebones starting point. Create or edit custom
+                    themes and import/export versioned JSON in the same section. Choose
+                    light, dark or system mode separately. Switching themes keeps
+                    drafts intact; choices stay in this browser, not your workspace.
+                  </li>
+                  <li>
                     The <strong>workspace assistant</strong> answers questions
                     about this workspace and can suggest a next step. Messages
                     are sent to your operator&apos;s configured AI provider, and
@@ -87,6 +95,10 @@ export default function Help() {
                     the grid. Click a column title for ordering and permitted
                     rename/delete actions, or use Filters
                     to apply typed Match all conditions across the entire Table.
+                    Select columns have an option form with Add option, color controls
+                    and List-style badge previews. Use Edit options in the column menu
+                    to add choices or change colors later; used options cannot be
+                    renamed or removed until their record values change.
                     Use Calculate beneath a column for counts, numeric totals/averages,
                     date bounds or checkbox counts across all matching records.
                     Number headers also offer Number display for decimal places
@@ -300,7 +312,7 @@ export default function Help() {
                     Choose <strong>Tables</strong> to create a local Table or append
                     records (500 rows / 1 MB per import). Each Table also has an
                     Import / export panel in its … menu. Table exports include every record;
-                    JSON preserves types and empty values.
+                    JSON preserves types, select option colors and empty values.
                   </li>
                   <li>
                     <strong>Live SQL databases</strong> connects PostgreSQL, MySQL,

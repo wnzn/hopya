@@ -6,6 +6,8 @@ import { formatFieldDate, taskDateRangeError } from "../lib/field-values";
 import TypedFieldInput from "./TypedFieldInput";
 import Select from "./Select";
 import SolidIcon from "./SolidIcon";
+import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "./ObsidianTable";
+import { Badge } from "./ObsidianBadge";
 import { evaluateFormula } from "../lib/formula";
 import { fieldOwnerForNode, optionalBuiltIns, projectBuiltIns, projectCustomFields } from "../lib/project-fields";
 import { plainText } from "../lib/rich-text";
@@ -308,11 +310,11 @@ export default function TaskTable({ items, detail, view, projectId, writable, on
     }
     if (column.core === "assigneeId") return detail.members.find(member => member.userId === raw)?.name || "Unassigned";
     if (column.core === "nodeId") return listPath(String(raw));
-    if (column.core === "status") return <span className="status status-badge" style={statusStyle(projectStatuses(detail, item.nodeId).find(status => status.id === raw)?.color ?? "#64748b")}><i aria-hidden="true" />{statusLabel(detail, item.nodeId, String(raw))}</span>;
+    if (column.core === "status") return <Badge className="status status-badge" style={statusStyle(projectStatuses(detail, item.nodeId).find(status => status.id === raw)?.color ?? "#64748b")}><i aria-hidden="true" />{statusLabel(detail, item.nodeId, String(raw))}</Badge>;
     if (column.core === "tags" && Array.isArray(raw)) return raw.length
-      ? <span className="tag-list">{raw.map(tag => <span className="tag-badge" style={tagStyle(detail, item.nodeId, tag)} key={tag}>{tag}</span>)}</span>
+      ? <span className="tag-list">{raw.map(tag => <Badge className="tag-badge" style={tagStyle(detail, item.nodeId, tag)} key={tag}>{tag}</Badge>)}</span>
       : "-";
-    if (column.core === "priority") return <span className={`priority priority-${raw}`}>{label(String(raw))}</span>;
+    if (column.core === "priority") return <Badge className={`priority priority-${raw}`}>{label(String(raw))}</Badge>;
     if (typeof raw === "string" && raw && (column.core === "createdAt" || column.core === "updatedAt")) return new Date(raw).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
     if (typeof raw === "string" && raw && (column.core === "dueDate" || column.core === "startDate" || column.field?.type === "date" || column.field?.type === "datetime")) return formatFieldDate(raw, column.field?.settings?.dateFormat ?? projectDateFormat(detail, item.nodeId), column.field?.type === "datetime");
     if (column.field?.type === "rating" && raw !== null) return `${raw} / ${column.field.settings?.maxRating ?? 5}`;
@@ -574,17 +576,17 @@ export default function TaskTable({ items, detail, view, projectId, writable, on
       <p>This field was removed from the view. Your draft is retained below. Cancel it or add the field back to continue.</p>
       {editor()}
     </div>}
-    <table style={{ tableLayout: "fixed", width: orderedColumns.reduce((sum, column) => sum + width(column), selectable ? 44 : 0) }}>
+    <Table style={{ tableLayout: "fixed", width: orderedColumns.reduce((sum, column) => sum + width(column), selectable ? 44 : 0) }}>
       <colgroup>{selectable && <col style={{ width: 44 }} />}{orderedColumns.map(column => <col key={column.key} style={{ width: width(column) }} />)}</colgroup>
-      <thead><tr>{selectable && <th className="task-select-column" scope="col">
+      <TableHeader><TableRow>{selectable && <TableHead className="task-select-column" scope="col">
         <input type="checkbox" aria-label="Select all tasks in this section" checked={rows.length > 0 && selectedCount === rows.length}
           ref={input => { if (input) input.indeterminate = selectedCount > 0 && selectedCount < rows.length; }}
           onChange={event => onSelectionChange(rows.map(row => row.item.id), event.currentTarget.checked)} />
-      </th>}{orderedColumns.map((column, position) => {
+      </TableHead>}{orderedColumns.map((column, position) => {
         const canMove = view === "table" && orderedColumns.length > 1;
         const activeSort = sort?.column === column.key ? sort : null;
         const labels = listSortLabels(sortType(column));
-        return <th scope="col" key={column.key}
+        return <TableHead scope="col" key={column.key}
           aria-sort={view === "list" ? activeSort?.direction === "asc" ? "ascending" : activeSort?.direction === "desc" ? "descending" : "none" : undefined}
           draggable={canMove}
           onDragStart={event => { if (!canMove) return; event.dataTransfer.setData("text/plain", column.key); event.dataTransfer.effectAllowed = "move"; setDraggingKey(column.key); setDropTargetKey(column.key); }}
@@ -633,14 +635,14 @@ export default function TaskTable({ items, detail, view, projectId, writable, on
           if (current?.element.hasPointerCapture(current.pointer)) current.element.releasePointerCapture(current.pointer);
           drag.current = null;
         }} onLostPointerCapture={() => { drag.current = null; }} />}
-        </th>;
-      })}</tr></thead>
-      <tbody>{rows.map(({ item, depth, parentTitle }, rowIndex) => {
+        </TableHead>;
+      })}</TableRow></TableHeader>
+      <TableBody>{rows.map(({ item, depth, parentTitle }, rowIndex) => {
         const count = checklistCount(item);
-        return <tr key={item.id} className={selectedIds?.has(item.id) ? "task-row-selected" : undefined}>{selectable && <td className="task-select-cell">
+        return <TableRow key={item.id} data-state={selectedIds?.has(item.id) ? "selected" : undefined} className={selectedIds?.has(item.id) ? "task-row-selected" : undefined}>{selectable && <TableCell className="task-select-cell">
           <input type="checkbox" aria-label={`Select ${item.title}`} checked={selectedIds.has(item.id)}
             onChange={event => onSelectionChange([item.id], event.currentTarget.checked)} />
-        </td>}{orderedColumns.map((column, columnIndex) => {
+        </TableCell>}{orderedColumns.map((column, columnIndex) => {
         const key = `${item.id}:${column.key}`;
         const available = assigned(item, column);
         const editable = writable && available && column.core !== "createdAt" && column.core !== "updatedAt"
@@ -650,7 +652,7 @@ export default function TaskTable({ items, detail, view, projectId, writable, on
         // nothing so the existing empty display is unchanged.
         const showCount = count && (column.core === "description" || (column.core === "title" && !showsDescription));
         const subtask = column.core === "title" && depth > 0;
-        return <td key={column.key} data-column={column.key} className={selectedCell === key ? "task-cell-selected" : undefined}
+        return <TableCell key={column.key} data-column={column.key} className={selectedCell === key ? "task-cell-selected" : undefined}
           {...(subtask ? { "data-subtask-depth": depth, style: { "--subtask-depth": depth } as CSSProperties } : {})}>
           {editing?.key === key ? editor() : <>
             <div className={`task-cell-content${column.core === "title" ? " task-name-cell" : ""}`}>
@@ -685,13 +687,13 @@ export default function TaskTable({ items, detail, view, projectId, writable, on
               {showCount && <span className="count" title={`${count.done} of ${count.total} checklist items complete`}>{count.done}/{count.total}</span>}
             </div>
           </>}
-        </td>;
-      })}</tr>;
+        </TableCell>;
+      })}</TableRow>;
       })
-      }</tbody>
-      {onCreate && writable && <tfoot><tr className="task-add-row"><td colSpan={orderedColumns.length + (selectable ? 1 : 0)} className="task-add-cell">
+      }</TableBody>
+      {onCreate && writable && <TableFooter><TableRow className="task-add-row"><TableCell colSpan={orderedColumns.length + (selectable ? 1 : 0)} className="task-add-cell">
         <button type="button" className="task-add-task" onClick={onCreate}><SolidIcon name="plus" /> Add task</button>
-      </td></tr></tfoot>}
-    </table>
+      </TableCell></TableRow></TableFooter>}
+    </Table>
   </div>;
 }

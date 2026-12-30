@@ -14,6 +14,8 @@ const columnType = z.enum(['text', 'number', 'date', 'datetime', 'checkbox', 'se
 const option = z.string().trim().min(1).max(120)
 const options = z.array(option).max(100).default([])
   .refine((values) => new Set(values).size === values.length, 'Column options must be unique')
+export const tableOptionColors = z.record(z.string().min(1).max(120), z.string().regex(/^#[0-9a-f]{6}$/i).transform(value => value.toLowerCase()))
+  .refine(value => Object.keys(value).length <= 100, 'At most 100 option colors are allowed')
 const datetime = z.string().max(64).datetime({ offset: true })
   .refine((value) => /(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)$/.test(value) && Number.isFinite(Date.parse(value)), 'Invalid datetime')
 const inputValue = z.union([z.string(), z.number().finite(), z.boolean(), z.null()])
@@ -28,10 +30,10 @@ const cursorSchema = z.object({
 }).strict()
 const now = () => new Date().toISOString()
 
-type ColumnRow = Omit<TableColumn, 'options'> & { options: string }
+type ColumnRow = Omit<TableColumn, 'options' | 'optionColors'> & { options: string; optionColors: string }
 type RecordRow = Omit<TableRecord, 'values'> & { data: string }
 
-export const decodeTableColumn = (row: ColumnRow): TableColumn => ({ ...row, options: JSON.parse(row.options) })
+export const decodeTableColumn = (row: ColumnRow): TableColumn => ({ ...row, options: JSON.parse(row.options), optionColors: JSON.parse(row.optionColors) })
 export const decodeTableRecord = ({ data, ...row }: RecordRow): TableRecord => ({ ...row, values: JSON.parse(data) })
 
 async function tableInWorkspace(wid: string, tableId: string): Promise<TableMetadata> {
@@ -41,7 +43,7 @@ async function tableInWorkspace(wid: string, tableId: string): Promise<TableMeta
 }
 
 async function columnInTable(wid: string, tableId: string, columnId: string): Promise<TableColumn> {
-  const column = await db.get<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? AND id=?', wid, tableId, id.parse(columnId))
+  const column = await db.get<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? AND id=?', wid, tableId, id.parse(columnId))
   if (!column) throw new HttpError(404, 'Table column not found')
   return decodeTableColumn(column)
 }
@@ -82,8 +84,9 @@ export async function lockTable(wid: string, tableId: string) {
   if (!row) throw new HttpError(404, 'Table not found')
 }
 
-function validateColumnOptions(type: TableColumnType, choices: string[]) {
+function validateColumnOptions(type: TableColumnType, choices: string[], colors: Record<string, string>) {
   if ((type === 'select') !== (choices.length > 0)) throw new HttpError(400, 'Only select columns accept 1 to 100 unique options')
+  if (Object.keys(colors).some(value => !choices.includes(value))) throw new HttpError(400, 'Colors must refer to existing select options')
 }
 
 export function validTableValue(column: TableColumn, value: TableValue): boolean {
@@ -97,7 +100,7 @@ export function validTableValue(column: TableColumn, value: TableValue): boolean
 }
 
 async function encodeValues(wid: string, tableId: string, data: Record<string, TableValue>): Promise<string> {
-  const columns = await db.all<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=?', wid, tableId)
+  const columns = await db.all<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=?', wid, tableId)
   const byId = new Map(columns.map((column) => [column.id, decodeTableColumn(column)]))
   for (const [columnId, value] of Object.entries(data)) {
     const column = byId.get(columnId)
@@ -193,14 +196,14 @@ export const tableService = {
     await tableInWorkspace(wid, tableId)
     const link = await sqlTables.link(wid, tableId)
     if (link) return sqlTables.columns(userId, link)
-    return (await db.all<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
+    return (await db.all<ColumnRow>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
   },
 
   async createColumn(userId: string, wid: string, tableId: string, input: unknown): Promise<TableColumn> {
     await requirePermission(userId, wid, 'tables:write')
     if (await sqlTables.link(wid, tableId)) throw new HttpError(400, 'Manage live Table columns in the source database')
-    const data = z.object({ name, type: columnType, options }).strict().parse(input)
-    validateColumnOptions(data.type, data.options)
+    const data = z.object({ name, type: columnType, options, optionColors: tableOptionColors.default({}) }).strict().parse(input)
+    validateColumnOptions(data.type, data.options, data.optionColors)
     return db.transaction(async () => {
       await requirePermission(userId, wid, 'tables:write')
       await lockTable(wid, tableId)
@@ -209,24 +212,37 @@ export const tableService = {
       const position = Number((await db.get<{ position: number | string }>('SELECT COALESCE(max(position),-1)+1 AS position FROM table_columns WHERE workspaceId=? AND tableId=?', wid, tableId))!.position)
       const createdAt = now()
       const column = { id: randomUUID(), workspaceId: wid, tableId, ...data, position, createdAt, updatedAt: createdAt }
-      await db.run('INSERT INTO table_columns(id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt) VALUES (?,?,?,?,?,?,?,?,?)', column.id, wid, tableId, column.name, column.type, JSON.stringify(column.options), position, createdAt, createdAt)
+      await db.run('INSERT INTO table_columns(id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt) VALUES (?,?,?,?,?,?,?,?,?,?)', column.id, wid, tableId, column.name, column.type, JSON.stringify(column.options), JSON.stringify(column.optionColors), position, createdAt, createdAt)
       await audit(userId, wid, 'table.column.create', column.id, { tableId, type: column.type, position })
       return column
     })
   },
 
-  async renameColumn(userId: string, wid: string, tableId: string, columnId: string, input: unknown): Promise<TableColumn> {
+  async updateColumn(userId: string, wid: string, tableId: string, columnId: string, input: unknown): Promise<TableColumn> {
     await requirePermission(userId, wid, 'tables:write')
     if (await sqlTables.link(wid, tableId)) throw new HttpError(400, 'Manage live Table columns in the source database')
-    const data = z.object({ name, expectedUpdatedAt: timestamp }).strict().parse(input)
+    const data = z.object({ name: name.optional(), options: options.optional(), optionColors: tableOptionColors.optional(), expectedUpdatedAt: timestamp }).strict()
+      .refine(value => value.name !== undefined || value.options !== undefined || value.optionColors !== undefined, 'Provide a field to update').parse(input)
     return db.transaction(async () => {
       await requirePermission(userId, wid, 'tables:read')
       await requirePermission(userId, wid, 'tables:write')
       await lockTable(wid, tableId)
       const previous = await columnInTable(wid, tableId, columnId)
       if (previous.updatedAt !== data.expectedUpdatedAt) throw new HttpError(409, 'Table column changed; reload before saving')
+      if (previous.type !== 'select' && (data.options !== undefined || data.optionColors !== undefined)) throw new HttpError(400, 'Only select columns have editable options')
+      const choices = data.options ?? previous.options
+      const colors = data.optionColors ?? Object.fromEntries(Object.entries(previous.optionColors).filter(([value]) => choices.includes(value)))
+      validateColumnOptions(previous.type, choices, colors)
+      const removed = previous.options.filter(value => !choices.includes(value))
+      if (removed.length) {
+        const inUse = await db.get(db.sql({
+          sqlite: `SELECT id FROM table_records WHERE workspaceId=? AND tableId=? AND json_extract(data,?) IN (${removed.map(() => '?').join(',')}) LIMIT 1`,
+          pg: `SELECT id FROM table_records WHERE "workspaceId"=? AND "tableId"=? AND jsonb_extract_path_text(data::jsonb,CAST(? AS text)) IN (${removed.map(() => '?').join(',')}) LIMIT 1`,
+        }), wid, tableId, db.dialect === 'pg' ? columnId : `$."${columnId}"`, ...removed)
+        if (inUse) throw new HttpError(409, 'An option is used by existing records; change those values before removing or renaming it')
+      }
       const updatedAt = nextItemUpdatedAt(previous.updatedAt)
-      const updated = await db.run('UPDATE table_columns SET name=?,updatedAt=? WHERE workspaceId=? AND tableId=? AND id=? AND updatedAt=?', data.name, updatedAt, wid, tableId, columnId, data.expectedUpdatedAt)
+      const updated = await db.run('UPDATE table_columns SET name=?,options=?,optionColors=?,updatedAt=? WHERE workspaceId=? AND tableId=? AND id=? AND updatedAt=?', data.name ?? previous.name, JSON.stringify(choices), JSON.stringify(colors), updatedAt, wid, tableId, columnId, data.expectedUpdatedAt)
       if (!updated.changes) throw new HttpError(409, 'Table column changed; reload before saving')
       await audit(userId, wid, 'table.column.update', columnId, { tableId })
       return columnInTable(wid, tableId, columnId)

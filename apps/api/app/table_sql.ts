@@ -177,7 +177,7 @@ async function sourceColumns(client: Knex, config: Configuration, schema: string
 function columnId(link: TableLink, column: SourceColumn) { const value = hash([link.tableId, column.name]); return `${value.slice(0, 8)}-${value.slice(8, 12)}-5${value.slice(13, 16)}-a${value.slice(17, 20)}-${value.slice(20, 32)}` }
 function columnsFor(link: TableLink, columns: SourceColumn[]): TableColumn[] {
   return columns.map((column, position) => ({ id: columnId(link, column), workspaceId: link.workspaceId, tableId: link.tableId,
-    name: column.name, type: column.type, options: [], position, createdAt: '', updatedAt: link.schemaHash,
+    name: column.name, type: column.type, options: [], optionColors: {}, position, createdAt: '', updatedAt: link.schemaHash,
     readOnly: !column.writable, sourceType: column.sourceType, primaryKey: Boolean(column.primary) }))
 }
 function normalized(column: SourceColumn, value: unknown): TableValue {

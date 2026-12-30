@@ -4,7 +4,7 @@ import type { TableColumn, TableRecord } from "./api";
 import { columnLetter, formatTableNumber, nextTableCell, readTableNumberFormats, tableCellDraft, tableFilterFromDraft, tableRecordValues, tableValueFromDraft, tableValuesEqual } from "./table-resource";
 
 const column = (type: TableColumn["type"], options: string[] = []): TableColumn => ({
-  id: "column", workspaceId: "w", tableId: "t", name: "Value", type, options,
+  id: "column", workspaceId: "w", tableId: "t", name: "Value", type, options, optionColors: {},
   position: 0, createdAt: "1", updatedAt: "1",
 });
 

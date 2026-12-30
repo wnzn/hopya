@@ -226,7 +226,7 @@ test('real Adonis HTTP contract and authentication security', { timeout: 60000 }
     assert.equal(table.status, 201)
     assert.equal((await request(`/workspaces/${workspaceId}/tables/${table.data.id}`, { method: 'PATCH', cookie: adminCookie, body: { icon: 'calendar', color: '#123ABC', expectedUpdatedAt: table.data.updatedAt } })).status, 200)
     const exported = await request(`/workspaces/${workspaceId}/export`, { cookie: adminCookie })
-    assert.equal(exported.data.version, 8)
+    assert.equal(exported.data.version, 9)
     assert.deepEqual([exported.data.documents[0].icon, exported.data.documents[0].color], ['bookmark', '#123abc'])
     assert.deepEqual([exported.data.tables[0].icon, exported.data.tables[0].color], ['calendar', '#123abc'])
   })

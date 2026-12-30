@@ -2,6 +2,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { api, message } from "../lib/api";
 import { ErrorNotice, Loading, Shell, ThemeToggle, useSession } from "./Shared";
 import ProfileForm from "./ProfileForm";
+import ThemePicker from "./ThemePicker";
 
 type Token = {
   id: string;
@@ -84,9 +85,15 @@ export default function Account() {
             <section className="settings-section" aria-labelledby="appearance-heading">
               <div className="section-intro">
                 <h2 id="appearance-heading">Appearance</h2>
-                <p>Choose light or dark mode, or follow your device settings.</p>
+                <p>Choose an interface theme, then light or dark mode, or follow your device settings.</p>
               </div>
-              <ThemeToggle />
+              <div className="stack appearance-settings">
+                <ThemePicker />
+                <div className="stack">
+                  <h3 className="color-mode-heading">Color mode</h3>
+                  <ThemeToggle />
+                </div>
+              </div>
             </section>
             <section className="settings-section" aria-labelledby="tokens-heading">
               <div className="section-intro">

@@ -135,7 +135,7 @@ test('real HTTP bounded bulk streams, snapshots and live authorization', { timeo
     for (const secret of ['passwordHash', 'tokenHash', 'private-password-hash-marker', 'private-storage-key-marker', 'private-location-marker', ...users.map((user) => user.token)]) assert.equal(body.includes(secret), false)
     const data = JSON.parse(body)
     assert.deepEqual(Object.keys(data).sort(), ['attachments', 'commentReactions', 'comments', 'documentCommentReactions', 'documentComments', 'documentPages', 'documentSubpages', 'documents', 'exportedAt', 'fields', 'images', 'items', 'listStatusConfigs', 'listTagColorConfigs', 'nodes', 'projectFields', 'tableColumns', 'tableRecords', 'tableSources', 'tables', 'version', 'workspace'])
-    assert.equal(data.version, 8); assert.equal(data.workspace.name, 'Snapshot')
+    assert.equal(data.version, 9); assert.equal(data.workspace.name, 'Snapshot')
     const exportedList = data.nodes.find((node: any) => node.id === list.id)
     assert.equal(exportedList.name, 'List')
     assert.equal(exportedList.icon, 'sparkles'); assert.equal(exportedList.color, '#abc123')

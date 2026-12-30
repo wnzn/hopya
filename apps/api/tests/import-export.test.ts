@@ -185,7 +185,22 @@ test('task import/export endpoints', async (t) => {
     const duplicateTarget = await api.request(`${path}/import`, { method: 'POST', token: owner.token, body: { format: 'csv', data: 'left,right\nfirst,lost', columns: [{ key: 'left', name: 'Name', type: 'text' }, { key: 'right', name: 'Name', type: 'text' }] } })
     assert.equal(duplicateTarget.status, 400, 'An import cannot silently overwrite two source values in one destination column')
     assert.equal((await (await api.request(`${path}/export`, { token: owner.token })).json() as { records: unknown[] }).records.length, 130)
-    await post(`${path}/columns`, { name: 'Stage', type: 'select', options: ['Ready'] })
+    const stage = await post(`${path}/columns`, { name: 'Stage', type: 'select', options: ['Ready'], optionColors: { Ready: '#123abc' } })
+    const optionUpdate = await api.request(`${path}/columns/${stage.id}`, { method: 'PATCH', token: owner.token, body: { options: ['Ready', 'Done'], optionColors: { Ready: '#123abc', Done: '#15803D' }, expectedUpdatedAt: stage.updatedAt } })
+    assert.equal(optionUpdate.status, 200, await optionUpdate.clone().text())
+    const colored = await (await api.request(`${path}/export`, { token: owner.token })).json() as { version: number; columns: { key: string; optionColors: Record<string, string> }[] }
+    assert.equal(colored.version, 2)
+    const colors = { Ready: '#123abc', Done: '#15803d' }
+    assert.deepEqual(colored.columns.find(column => column.key === stage.id)?.optionColors, colors)
+    const coloredCopy = await post(`${base}/tables/import`, { format: 'json', data: JSON.stringify(colored) })
+    const copyColumns = await (await api.request(`${base}/tables/${(coloredCopy.table as { id: string }).id}/columns`, { token: owner.token })).json() as { name: string; optionColors: Record<string, string> }[]
+    assert.deepEqual(copyColumns.find(column => column.name === 'Stage')?.optionColors, colors, 'Typed Table transfer preserves select colors')
+    const workspaceExport = await (await api.request(`${base}/export`, { token: owner.token })).json() as { version: number; tableColumns: { id: string; optionColors: Record<string, string> }[] }
+    assert.equal(workspaceExport.version, 9)
+    assert.deepEqual(workspaceExport.tableColumns.find(column => column.id === stage.id)?.optionColors, colors, 'Streaming workspace exports include option colors')
+    const legacy = await post(`${base}/tables/import`, { format: 'json', data: JSON.stringify({ format: 'hopya-table', version: 1, name: 'Legacy select', columns: [{ key: 'stage', name: 'Stage', type: 'select', options: ['Ready'] }], records: [{ stage: 'Ready' }] }) })
+    const legacyColumns = await (await api.request(`${base}/tables/${(legacy.table as { id: string }).id}/columns`, { token: owner.token })).json() as { optionColors: Record<string, string> }[]
+    assert.deepEqual(legacyColumns[0]!.optionColors, {}, 'Version 1 files import without color metadata')
     const csv = await (await api.request(`${path}/export?format=csv`, { token: owner.token })).text()
     assert.ok(csv.startsWith('Name,Count,Active,Stage\r\n')); assert.ok(csv.includes('quoted\nvalue"'))
     const typedCsvCopy = await api.request(`${path}/import`, { method: 'POST', token: owner.token, body: { format: 'csv', data: csv } })

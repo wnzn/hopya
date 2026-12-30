@@ -159,7 +159,7 @@ test('private raster drafts commit with new tasks and comments, preserve safe ex
   assert.equal(docCommentResponse.status, 201)
   const docComment = await docCommentResponse.json() as { id: string }
   const exported = await (await f.request(`${base}/export`, { token: owner.token })).json() as { version: number; images: Array<Record<string, unknown>> }
-  assert.equal(exported.version, 8)
+  assert.equal(exported.version, 9)
   assert.equal(exported.images.length, 3)
   assert.deepEqual(Object.keys(exported.images[0]).sort(), ['attachmentId', 'commentId', 'committedAt', 'contentType', 'createdAt', 'documentCommentId', 'documentId', 'id', 'itemId', 'kind', 'name', 'size'])
   await f.db.run('UPDATE roles SET permissions=? WHERE id=?', JSON.stringify(['items:read', 'comments:create']), commenter.id)

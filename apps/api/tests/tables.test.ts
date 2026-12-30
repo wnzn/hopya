@@ -47,7 +47,11 @@ test('table records are typed, revision checked, replaced wholesale, and cleaned
   const date = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'Date', type: 'date' })
   const datetime = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'Time', type: 'datetime' })
   const checkbox = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'Active', type: 'checkbox' })
-  const select = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'State', type: 'select', options: ['Ready', 'Used'] })
+  const select = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'State', type: 'select', options: ['Ready', 'Used'], optionColors: { Ready: '#ABCDEF' } })
+  assert.deepEqual(select.optionColors, { Ready: '#abcdef' })
+  assert.deepEqual(text.optionColors, {})
+  await denied(() => tableService.createColumn(f.owner, f.wid, table.id, { name: 'Unknown color option', type: 'select', options: ['Ready'], optionColors: { Other: '#abcdef' } }), 400)
+  await assert.rejects(() => tableService.createColumn(f.owner, f.wid, table.id, { name: 'Unsafe color', type: 'select', options: ['Ready'], optionColors: { Ready: 'red;display:none' } }))
   await denied(() => tableService.createColumn(f.owner, f.wid, table.id, { name: 'Invalid options', type: 'text', options: ['No'] }), 400)
   await assert.rejects(() => tableService.createColumn(f.owner, f.wid, table.id, { name: 'Duplicate options', type: 'select', options: ['Same', 'Same'] }))
 
@@ -66,9 +70,18 @@ test('table records are typed, revision checked, replaced wholesale, and cleaned
   const replaced = await tableService.updateRecord(f.owner, f.wid, table.id, record.id, { values: { [text.id]: null, [select.id]: 'Used' }, expectedUpdatedAt: record.updatedAt })
   assert.deepEqual(replaced.values, { [text.id]: null, [select.id]: 'Used' })
   await denied(() => tableService.updateRecord(f.owner, f.wid, table.id, record.id, { values: {}, expectedUpdatedAt: record.updatedAt }), 409)
-  const renamed = await tableService.renameColumn(f.owner, f.wid, table.id, select.id, { name: 'Condition', expectedUpdatedAt: select.updatedAt })
-  await denied(() => tableService.renameColumn(f.owner, f.wid, table.id, select.id, { name: 'Stale', expectedUpdatedAt: select.updatedAt }), 409)
+  const renamed = await tableService.updateColumn(f.owner, f.wid, table.id, select.id, { name: 'Condition', expectedUpdatedAt: select.updatedAt })
+  await denied(() => tableService.updateColumn(f.owner, f.wid, table.id, select.id, { name: 'Stale', expectedUpdatedAt: select.updatedAt }), 409)
   assert.equal(renamed.name, 'Condition')
+  assert.deepEqual(renamed.optionColors, select.optionColors, 'Renaming a column retains its option colors')
+  const updatedOptions = await tableService.updateColumn(f.owner, f.wid, table.id, select.id, { options: ['Used', 'Retired'], optionColors: { Used: '#123ABC', Retired: '#9333ea' }, expectedUpdatedAt: renamed.updatedAt })
+  assert.deepEqual(updatedOptions.optionColors, { Used: '#123abc', Retired: '#9333ea' })
+  assert.deepEqual(await tableService.getRecord(f.owner, f.wid, table.id, record.id), replaced, 'Option changes preserve stored values and record revisions')
+  await denied(() => tableService.updateColumn(f.owner, f.wid, table.id, select.id, { options: ['Retired'], expectedUpdatedAt: updatedOptions.updatedAt }), 409)
+  await denied(() => tableService.updateColumn(f.owner, f.wid, table.id, select.id, { optionColors: {}, expectedUpdatedAt: renamed.updatedAt }), 409)
+  await denied(() => tableService.updateColumn(f.owner, f.wid, table.id, text.id, { options: ['No'], expectedUpdatedAt: text.updatedAt }), 400)
+  const coloredExport = await service.exportWorkspace(f.owner, f.wid)
+  assert.deepEqual(coloredExport.tableColumns.find(column => column.id === select.id)?.optionColors, updatedOptions.optionColors)
   assert.deepEqual(await tableService.deleteColumn(f.owner, f.wid, table.id, select.id), { success: true, touchedRecords: 1 })
   const cleaned = await tableService.getRecord(f.owner, f.wid, table.id, record.id)
   assert.deepEqual(cleaned.values, { [text.id]: null })
@@ -78,7 +91,7 @@ test('table records are typed, revision checked, replaced wholesale, and cleaned
   await denied(() => tableService.updateTable(f.owner, f.wid, table.id, { icon: 'heart', expectedUpdatedAt: table.updatedAt }), 409)
   assert.equal(moved.parentId, f.project.id)
   const exported = await service.exportWorkspace(f.owner, f.wid)
-  assert.equal(exported.version, 8)
+  assert.equal(exported.version, 9)
   assert.deepEqual(exported.tables.map((entry) => entry.id), [table.id])
   assert.deepEqual([exported.tables[0].icon, exported.tables[0].color], ['calendar', '#aabbcc'])
   assert.ok(exported.tableColumns.some((entry) => entry.id === text.id && Array.isArray(entry.options)))
@@ -106,6 +119,7 @@ test('table hierarchy, workspace, permission, depth, and cursor boundaries fail 
   await denied(() => summarizeTable(other.owner, other.wid, table.id), 404)
   await denied(() => queryTable(other.owner, other.wid, table.id, {}), 404)
   await denied(() => tableService.getRecord(f.owner, f.wid, secondTable.id, first.id), 404)
+  await denied(() => tableService.updateColumn(other.owner, other.wid, table.id, column.id, { name: 'Cross workspace', expectedUpdatedAt: column.updatedAt }), 404)
   await denied(() => service.deleteNode(f.owner, f.wid, f.folder.id), 409)
 
   const reader = await createUser('Reader')
@@ -116,6 +130,7 @@ test('table hierarchy, workspace, permission, depth, and cursor boundaries fail 
   assert.equal((await tableService.pageRecords(reader, f.wid, table.id)).records.length, 2)
   await denied(() => tableService.createRecord(reader, f.wid, table.id, { values: {} }))
   await denied(() => tableService.updateTable(reader, f.wid, table.id, { icon: 'heart', expectedUpdatedAt: table.updatedAt }))
+  await denied(() => tableService.updateColumn(reader, f.wid, table.id, column.id, { optionColors: {}, expectedUpdatedAt: column.updatedAt }))
 
   const writer = await createUser('Writer')
   const writerRole = await service.createRole(f.owner, f.wid, { name: 'Table writer', permissions: ['tables:write'] })
@@ -124,6 +139,7 @@ test('table hierarchy, workspace, permission, depth, and cursor boundaries fail 
   assert.ok((await service.listNodes(writer, f.wid)).length > 0)
   await denied(() => tableService.getRecord(writer, f.wid, table.id, first.id))
   await denied(() => tableService.updateTable(writer, f.wid, table.id, { icon: 'heart', expectedUpdatedAt: table.updatedAt }))
+  await denied(() => tableService.updateColumn(writer, f.wid, table.id, column.id, { name: 'Cannot edit without read', expectedUpdatedAt: column.updatedAt }))
   await denied(() => summarizeTable(writer, f.wid, table.id))
   await denied(() => queryTable(writer, f.wid, table.id, {}))
   await denied(() => tableService.deleteColumn(writer, f.wid, table.id, column.id))
@@ -199,18 +215,22 @@ test('table deletion cascades only after its count-only audit succeeds', async (
   assert.equal(audit!.details.includes('Secret column') || audit!.details.includes('secret value'), false)
 })
 
-test('column deletion rolls record cleanup back when its audit fails', async () => {
+test('column edits and deletion roll back when their audit fails', async () => {
   const f = await fixture()
   const table = await tableService.createTable(f.owner, f.wid, { name: 'Rollback cleanup' })
-  const column = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'Secret column', type: 'text' })
+  const column = await tableService.createColumn(f.owner, f.wid, table.id, { name: 'Secret column', type: 'select', options: ['secret value'], optionColors: { 'secret value': '#123abc' } })
   const record = await tableService.createRecord(f.owner, f.wid, table.id, { values: { [column.id]: 'secret value' } })
   if (db.dialect === 'pg') {
-    await db.run("CREATE FUNCTION fail_column_delete_audit() RETURNS trigger AS 'BEGIN IF NEW.action = ''table.column.delete'' THEN RAISE EXCEPTION ''audit unavailable''; END IF; RETURN NEW; END' LANGUAGE plpgsql")
+    await db.run("CREATE FUNCTION fail_column_delete_audit() RETURNS trigger AS 'BEGIN IF NEW.action IN (''table.column.delete'', ''table.column.update'') THEN RAISE EXCEPTION ''audit unavailable''; END IF; RETURN NEW; END' LANGUAGE plpgsql")
     await db.run('CREATE TRIGGER fail_column_delete_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION fail_column_delete_audit()')
   } else {
-    await db.run("CREATE TRIGGER fail_column_delete_audit BEFORE INSERT ON audit_logs WHEN NEW.action='table.column.delete' BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END")
+    await db.run("CREATE TRIGGER fail_column_delete_audit BEFORE INSERT ON audit_logs WHEN NEW.action IN ('table.column.delete','table.column.update') BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END")
   }
-  try { await assert.rejects(() => tableService.deleteColumn(f.owner, f.wid, table.id, column.id), /audit unavailable/) }
+  try {
+    await assert.rejects(() => tableService.updateColumn(f.owner, f.wid, table.id, column.id, { options: ['secret value', 'new'], optionColors: {}, expectedUpdatedAt: column.updatedAt }), /audit unavailable/)
+    assert.deepEqual((await tableService.listColumns(f.owner, f.wid, table.id))[0], column)
+    await assert.rejects(() => tableService.deleteColumn(f.owner, f.wid, table.id, column.id), /audit unavailable/)
+  }
   finally {
     await db.run(db.dialect === 'pg' ? 'DROP TRIGGER fail_column_delete_audit ON audit_logs' : 'DROP TRIGGER fail_column_delete_audit')
     if (db.dialect === 'pg') await db.run('DROP FUNCTION fail_column_delete_audit()')

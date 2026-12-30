@@ -1,5 +1,61 @@
 # Third-Party Notices
 
+## ObsidianUI
+
+`apps/web/src/styles/themes.css` includes an adaptation of ObsidianUI Dashboard
+Shell's light/dark palettes, control/pill shadows, navigation styling and
+frosted menu layers for Hopya Next. Hopya retains its own controls, hierarchy,
+keyboard behavior and responsive layout; the upstream demo shell, external
+media, Tailwind utilities and animation dependencies are not installed.
+`apps/web/src/lib/theme-definitions.ts` also includes these adapted Next
+palette values in the shared editable/exportable theme registry.
+
+`apps/web/src/components/ObsidianTable.tsx` and `ObsidianBadge.tsx` adapt the
+registry's native React table/badge primitives. Table keeps Hopya's existing
+scroll containers instead of adding the upstream wrapper; badge retains
+configured contrast-aware colors and omits unused Slot/variant plumbing.
+`apps/web/src/styles/themes-views.css` translates the Table, Card, Badge, Button,
+Input and Empty utility styling into scoped Next-only CSS for real List/Table,
+Board/Gallery, Calendar/Timeline and shared toolbar/filter/empty-state content.
+Card actions keep their original button/article semantics. Native attributes,
+events and React 19 refs pass through; Classic gets no new visual rules.
+
+Registry sources (retrieved 2026-10-10):
+
+- https://www.obsidianui.dev/r/dashboard-shell.json
+- https://www.obsidianui.dev/r/table.json
+- https://www.obsidianui.dev/r/card.json
+- https://www.obsidianui.dev/r/badge.json
+- https://www.obsidianui.dev/r/button.json
+- https://www.obsidianui.dev/r/input.json
+- https://www.obsidianui.dev/r/empty.json
+
+Repository: https://github.com/Atharvsinh-codez/ObsidianUI
+
+MIT License
+
+Copyright (c) 2026 ObsidianUI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Runeicons
+
 Hopya includes modified icon paths from [Runeicons](https://github.com/Nexvyn/runeicons).
 
 Copyright 2026 Runeicons

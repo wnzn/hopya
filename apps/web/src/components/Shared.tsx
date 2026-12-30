@@ -279,10 +279,12 @@ export function Breadcrumbs({ detail, nodeId, currentPage }: { detail: Detail | 
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   const [system, setSystem] = useState(true);
+  const [persistent, setPersistent] = useState(true);
   useEffect(() => {
     const sync = () => {
       setDark(document.documentElement.style.colorScheme === "dark");
       setSystem(!document.documentElement.dataset.theme);
+      setPersistent(document.documentElement.dataset.appearancePersistence !== "unavailable");
     };
     sync();
     window.addEventListener("hopya-theme-change", sync);
@@ -310,7 +312,7 @@ export function ThemeToggle() {
         </button>
       </div>
       <p className="muted" role="status">
-        {system ? "Following your device appearance." : "Using your chosen appearance on this browser."}
+        {system ? "Following your device appearance." : persistent ? "Using your chosen color mode on this browser." : "Using your chosen color mode on this page only."}
       </p>
     </div>
   );

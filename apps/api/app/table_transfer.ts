@@ -8,17 +8,17 @@ import { audit, db } from './database.js'
 import { authenticate } from './security.js'
 import { requirePermission } from './service.js'
 import { csvCell, parseCsv } from './import_export.js'
-import { decodeTableColumn, decodeTableRecord, lockTable, tableService, validTableValue } from './tables.js'
+import { decodeTableColumn, decodeTableRecord, lockTable, tableOptionColors, tableService, validTableValue } from './tables.js'
 import { sqlTables } from './table_sql.js'
 import { HttpError, type TableColumn, type TableRecord, type TableValue } from './types.js'
 
 const MAX_IMPORT_ROWS = 500
 const MAX_IMPORT_BYTES = 1_000_000
 const columnSchema = z.object({ key: z.string().min(1).max(120), name: z.string().trim().min(1).max(120),
-  type: z.enum(['text', 'number', 'date', 'datetime', 'checkbox', 'select']), options: z.array(z.string().min(1).max(120)).max(100).default([]) }).strict()
+  type: z.enum(['text', 'number', 'date', 'datetime', 'checkbox', 'select']), options: z.array(z.string().min(1).max(120)).max(100).default([]), optionColors: tableOptionColors.default({}) }).strict()
 const scalar = z.union([z.string().max(10000), z.number().finite(), z.boolean(), z.null()])
 const rowSchema = z.record(z.string().max(120), scalar)
-const transferSchema = z.object({ format: z.literal('hopya-table'), version: z.literal(1), name: z.string().max(120),
+const transferSchema = z.object({ format: z.literal('hopya-table'), version: z.union([z.literal(1), z.literal(2)]), name: z.string().max(120),
   columns: z.array(columnSchema).max(100), records: z.array(rowSchema).max(MAX_IMPORT_ROWS) }).strict()
 type ImportColumn = z.infer<typeof columnSchema>
 
@@ -44,7 +44,7 @@ export function parseTableFile(format: 'json' | 'csv', data: string): { columns:
     throw new HttpError(400, 'CSV needs 1 to 100 unique, non-empty column headings')
   if (rows.length > MAX_IMPORT_ROWS) throw new HttpError(400, 'Table imports are limited to 500 records')
   if (rows.some(row => row.length !== header.length)) throw new HttpError(400, 'Every CSV row must match the header width')
-  return { columns: header.map(key => ({ key, name: key, type: 'text', options: [] })),
+  return { columns: header.map(key => ({ key, name: key, type: 'text', options: [], optionColors: {} })),
     records: rows.map(row => Object.fromEntries(header.map((key, index) => [key, row[index]!]))) }
 }
 
@@ -80,7 +80,7 @@ export async function importTable(userId: string, wid: string, input: unknown, t
     let columns = await tableService.listColumns(userId, wid, table.id)
     const createdColumns = !columns.length
     if (createdColumns) {
-      for (const column of definitions) columns.push(await tableService.createColumn(userId, wid, table.id, { name: column.name, type: column.type, options: column.options }))
+      for (const column of definitions) columns.push(await tableService.createColumn(userId, wid, table.id, { name: column.name, type: column.type, options: column.options, optionColors: column.optionColors }))
     }
     const mapping = new Map<string, TableColumn>()
     for (const [index, definition] of definitions.entries()) {
@@ -160,7 +160,7 @@ export async function exportTable(ctx: HttpContext) {
     started = true; begin()
     if (format === 'csv') {
       await write(columns.map(column => csvCell(column.name)).join(',') + '\r\n')
-    } else await write(JSON.stringify({ format: 'hopya-table', version: 1, name: table.name, columns: columns.map(column => ({ key: column.id, name: column.name, type: column.type, options: column.options })) }).slice(0, -1) + ',"records":[')
+    } else await write(JSON.stringify({ format: 'hopya-table', version: 2, name: table.name, columns: columns.map(column => ({ key: column.id, name: column.name, type: column.type, options: column.options, optionColors: column.optionColors })) }).slice(0, -1) + ',"records":[')
     let cursor: string | undefined, first = true
     do {
       await checkpoint()
@@ -180,7 +180,7 @@ export async function exportTable(ctx: HttpContext) {
     try {
       if (link) await sqlTables.readSnapshot(userId, link, (columns, read) => produce(columns, cursor => read(50, cursor)), checkpoint)
       else await db.snapshot(async snapshot => {
-        const columns = (await snapshot.all<Parameters<typeof decodeTableColumn>[0]>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
+        const columns = (await snapshot.all<Parameters<typeof decodeTableColumn>[0]>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? AND tableId=? ORDER BY position,id', wid, tableId)).map(decodeTableColumn)
         await produce(columns, async cursor => {
           const key: string[] | undefined = cursor ? JSON.parse(cursor) : undefined
           const rows = await snapshot.all<Parameters<typeof decodeTableRecord>[0]>(`SELECT id,workspaceId,tableId,data,createdAt,updatedAt FROM table_records WHERE workspaceId=? AND tableId=? ${key ? 'AND (createdAt>? OR (createdAt=? AND id>?))' : ''} ORDER BY createdAt,id LIMIT 50`, wid, tableId, ...(key ? [key[0], key[0], key[1]] : []))

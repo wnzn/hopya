@@ -15,6 +15,7 @@ const { default: RestoreDocumentSubpagesMigration } = await import('../database/
 const { default: DocumentPagePlacementMigration } = await import('../database/migrations/0005_document_page_placement.js')
 const { default: NodeAppearanceMigration } = await import('../database/migrations/0006_node_appearance.js')
 const { default: ResourceAppearanceMigration } = await import('../database/migrations/0009_resource_appearance.js')
+const { default: TableOptionColorsMigration } = await import('../database/migrations/0012_table_option_colors.js')
 const { db, service } = await import('../app/core.js')
 const { documentService } = await import('../app/documents.js')
 const { tableService } = await import('../app/tables.js')
@@ -33,10 +34,14 @@ test('additive upgrades preserve referenced contents and convert legacy node app
   const comment = await documentService.createComment(owner, workspace.id, document.id, { body: 'Keep me' })
   await documentService.updateCommentReaction(owner, workspace.id, document.id, comment.id, { emoji: '👍', active: true })
   const table = await tableService.createTable(owner, workspace.id, { name: 'Keep this Table', parentId: project.id })
-  const column = await tableService.createColumn(owner, workspace.id, table.id, { name: 'Value', type: 'text' })
+  const column = await tableService.createColumn(owner, workspace.id, table.id, { name: 'Value', type: 'select', options: ['Keep this record'] })
   const record = await tableService.createRecord(owner, workspace.id, table.id, { values: { [column.id]: 'Keep this record' } })
 
   const client = lucidDb.connection()
+  await client.rawQuery('ALTER TABLE table_columns DROP COLUMN "optionColors"')
+  await new TableOptionColorsMigration(client, 'database/migrations/0012_table_option_colors').execUp()
+  assert.deepEqual((await tableService.listColumns(owner, workspace.id, table.id))[0], column)
+  assert.deepEqual(await tableService.getRecord(owner, workspace.id, table.id, record.id), record)
   for (const resource of ['documents', 'tables']) {
     await client.rawQuery(`ALTER TABLE "${resource}" DROP COLUMN "color"`)
     await client.rawQuery(`ALTER TABLE "${resource}" DROP COLUMN "icon"`)

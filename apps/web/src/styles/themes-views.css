@@ -1,0 +1,158 @@
+/* ObsidianUI Table, Card, Badge, Button, Input and Empty adaptations for
+   Hopya Next. Registry sources and MIT terms: THIRD_PARTY_NOTICES.md.
+   Keep native editing/selection, full-data readers and scroll ownership. */
+:root[data-visual-theme="next"] {
+  --next-row-hover: color-mix(in srgb, var(--soft) 50%, var(--surface));
+  --next-data-header: var(--wash);
+  --next-card-shadow: 0 1px 3px rgb(0 0 0 / 0.07);
+}
+:root[data-visual-theme="next"][data-color-scheme="dark"] {
+  --next-card-shadow: 0 1px 3px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+/* Table's horizontal separators, medium-weight sentence-case headers and
+   muted hover apply to List. Spreadsheet Tables retain their vertical grid. */
+:root[data-visual-theme="next"] :is(.task-table-scroll, .table-resource-frame) {
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+:root[data-visual-theme="next"] .task-table table { color: var(--ink); font-size: 13px; }
+:root[data-visual-theme="next"] .task-table:not(.task-table--grid) :is(th, td) { border-right: 0; }
+:root[data-visual-theme="next"] .task-table [data-slot="table-header"] th {
+  background: var(--next-data-header);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  border-bottom-color: var(--line);
+}
+:root[data-visual-theme="next"] .task-table [data-slot="table-header"] th[aria-sort]:not([aria-sort="none"]) { color: var(--ink); }
+:root[data-visual-theme="next"] .task-table:not(.task-table--grid) .task-sort-trigger { min-height: 44px; padding: 8px 12px; }
+:root[data-visual-theme="next"] .task-table .task-title { font-weight: 500; }
+:root[data-visual-theme="next"] :is(.task-table, .table-resource-scroll) tbody tr:not(.task-row-selected):hover > td:not(.task-cell-selected):not(.is-selected):not(.is-editing) {
+  background: var(--next-row-hover);
+}
+:root[data-visual-theme="next"] .task-table tbody tr[data-state="selected"] > td { background: var(--signal-wash); }
+:root[data-visual-theme="next"] :is(.task-table td.task-cell-selected, .table-resource-scroll td.is-selected) {
+  background: var(--signal-wash);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+:root[data-visual-theme="next"] .task-table .task-cell-edit:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
+:root[data-visual-theme="next"] .task-table [data-slot="table-footer"] { background: var(--wash); font-weight: 500; }
+:root[data-visual-theme="next"] .task-table .task-add-cell { padding: 0; }
+:root[data-visual-theme="next"] .task-table .task-add-task {
+  width: 100%; min-height: 40px; justify-content: flex-start; padding: 8px 12px;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink-soft); box-shadow: none;
+}
+:root[data-visual-theme="next"] .task-table .task-add-task:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+:root[data-visual-theme="next"] .task-table .task-add-task:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+:root[data-visual-theme="next"] .list-section > header { padding: 16px 2px 10px; }
+:root[data-visual-theme="next"] .list-section h2 { font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+
+/* Generic Table: upstream header/footer treatment without losing fixed column
+   widths, sticky gutters, exact numeric values or ghost Calculate controls. */
+:root[data-visual-theme="next"] .table-resource-toolbar { background: var(--wash); padding: 8px; gap: 8px; }
+:root[data-visual-theme="next"] .table-resource-scroll thead th { background: var(--next-data-header); }
+:root[data-visual-theme="next"] .table-column-label strong { font-size: 13px; font-weight: 500; }
+:root[data-visual-theme="next"] .table-type-badge {
+  border-color: var(--line); background: var(--surface); color: var(--ink-soft); border-radius: 6px;
+}
+:root[data-visual-theme="next"] .table-column-trigger:hover:not(:disabled) { background: var(--soft); }
+:root[data-visual-theme="next"] .table-cell-value { min-height: 40px; padding: 8px 10px; }
+:root[data-visual-theme="next"] .table-cell-value:hover:not(:disabled) { background: var(--next-row-hover); }
+:root[data-visual-theme="next"] .table-resource-scroll tfoot :is(th, td) { background: var(--wash); font-weight: 500; }
+:root[data-visual-theme="next"] .table-summary-select .custom-select-trigger { box-shadow: none; border-radius: 6px; }
+:root[data-visual-theme="next"] .table-resource-meta { padding-top: 12px; }
+
+/* Button/Input variants: secondary controls in toolbars, ghost cell actions,
+   and the existing primary treatment. No blanket button shadow in the grid. */
+:root[data-visual-theme="next"] :is(.heading-actions, .date-toolbar, .filters, .gallery-toolbar, .table-resource-toolbar) button:not(.primary):not(.table-toolbar-icon):not(.table-filter-trigger) {
+  border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--next-control-shadow); border-radius: 8px;
+}
+:root[data-visual-theme="next"] :is(.heading-actions, .date-toolbar, .filters, .gallery-toolbar, .table-resource-toolbar) button:not(.primary):not(.table-toolbar-icon):not(.table-filter-trigger):hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--soft); border-color: var(--wash-line);
+}
+:root[data-visual-theme="next"] .list-controls-disclosure {
+  min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink-soft); box-shadow: var(--next-control-shadow);
+}
+:root[data-visual-theme="next"] .list-controls-disclosure[aria-expanded="true"] { background: var(--soft); color: var(--ink); }
+:root[data-visual-theme="next"] :is(.list-filter-panel, .column-order, .table-column-form, .table-transfer-panel) {
+  border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); box-shadow: var(--next-card-shadow);
+}
+/* The Table filter panel is part of one frame, not a second rounded card. */
+:root[data-visual-theme="next"] .table-resource-frame > .table-filter-panel { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+:root[data-visual-theme="next"] .column-order-item { border-radius: 8px; background: var(--wash); }
+:root[data-visual-theme="next"] .bulk-actions { border-color: var(--signal-wash-line); border-radius: 10px; }
+:root[data-visual-theme="next"] :is(.filters, .list-filter-panel, .table-column-form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .custom-select-trigger) {
+  border-color: var(--field-line); background: var(--surface); border-radius: 8px;
+}
+:root[data-visual-theme="next"] :is(.filters, .list-filter-panel, .table-column-form) input:focus-visible { border-color: var(--focus); }
+:root[data-visual-theme="next"] :is(.task-sort-menu, .table-options-menu, .select-menu) button {
+  border-radius: 6px; font-size: 12px; font-weight: 400;
+}
+:root[data-visual-theme="next"] :is(.task-sort-menu, .table-options-menu, .select-menu) button:hover:not(:disabled) { background: var(--next-menu-highlight); }
+:root[data-visual-theme="next"] :is(.task-sort-menu, .table-options-menu) button[aria-checked="true"] { font-weight: 500; }
+
+/* Badge's compact pill and quiet outline; configured background/text colors
+   remain inline and contrast-aware. Never replace saved option/status colors. */
+:root[data-visual-theme="next"] :is([data-slot="badge"], .status-badge, .tag-badge, .priority) {
+  border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500;
+  line-height: 1.4; letter-spacing: normal; box-shadow: none;
+}
+:root[data-visual-theme="next"] .status-badge i { box-shadow: none; width: 6px; height: 6px; }
+:root[data-visual-theme="next"] .priority { border-color: color-mix(in srgb, currentColor 25%, transparent); }
+:root[data-visual-theme="next"] .priority-none { color: var(--ink-soft); background: var(--soft); border-color: var(--line); }
+:root[data-visual-theme="next"] .count { border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--ink-soft); font-weight: 500; }
+
+/* Card header/content/footer styling on real Board and Gallery content.
+   The Board remains a button; Gallery retains separate image/title actions. */
+:root[data-visual-theme="next"] .board-column { border-radius: 12px; background: var(--wash); padding: 12px; }
+:root[data-visual-theme="next"] .board-column h2 { margin-bottom: 8px; }
+:root[data-visual-theme="next"] .board-task { border-radius: 12px; background: var(--surface); box-shadow: var(--next-card-shadow); }
+:root[data-visual-theme="next"] .board-task .task-card--board { padding: 16px; border-radius: 12px; background: var(--surface); box-shadow: none; }
+:root[data-visual-theme="next"] .board-task .task-card--board:hover:not(:disabled) { background: var(--next-row-hover); }
+:root[data-visual-theme="next"] .board-task .task-card-board-header { border-bottom: 0; padding-bottom: 0; }
+:root[data-visual-theme="next"] .board-task .task-card-board-header strong { font-size: 14px; font-weight: 600; }
+:root[data-visual-theme="next"] .board-task .task-card-board-body { font-size: 12px; color: var(--ink-soft); }
+:root[data-visual-theme="next"] .board-task .task-card-board-footer { padding-top: 12px; gap: 8px; }
+:root[data-visual-theme="next"] .board-task .task-card-footer-label { font-weight: 500; }
+:root[data-visual-theme="next"] .move-label { background: var(--wash); border-radius: 0 0 12px 12px; }
+:root[data-visual-theme="next"] .gallery-grid .task-card { border-radius: 12px; background: var(--surface); box-shadow: var(--next-card-shadow); }
+:root[data-visual-theme="next"] .gallery-grid .task-card:focus-within { border-color: var(--focus); }
+:root[data-visual-theme="next"] .gallery-grid .task-card-media { border-bottom-style: solid; }
+:root[data-visual-theme="next"] .gallery-grid .task-card-footer { padding: 12px 16px; background: transparent; }
+:root[data-visual-theme="next"] .gallery-grid .task-card-footer:hover:not(:disabled) { background: var(--next-row-hover); }
+:root[data-visual-theme="next"] .gallery-grid .task-card-footer strong { font-size: 14px; font-weight: 600; }
+:root[data-visual-theme="next"] .gallery-grid .task-card-footer :is(.status, .priority, .tag-badge) { font-size: 10px; }
+
+/* Calendar/Timeline use the same data surfaces and controls, but retain status
+   colors, real date geometry and current progressive rendering limits. */
+:root[data-visual-theme="next"] :is(.calendar-scroll, .gantt-scroll) { border-radius: 12px; background: var(--surface); }
+:root[data-visual-theme="next"] .date-toolbar h2 { font-weight: 600; letter-spacing: -.02em; }
+:root[data-visual-theme="next"] .weekday { padding: 12px 8px; font-size: 11px; font-weight: 500; }
+:root[data-visual-theme="next"] .calendar-day { padding: 10px; }
+:root[data-visual-theme="next"] .calendar-day.today time { border-radius: 8px; }
+:root[data-visual-theme="next"] .calendar-task { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; padding: 6px 8px; font-weight: 500; }
+:root[data-visual-theme="next"] .gantt-label { font-size: 12px; }
+:root[data-visual-theme="next"] .gantt-label.muted { font-size: 11px; font-weight: 500; letter-spacing: normal; }
+:root[data-visual-theme="next"] .gantt-bar { border-radius: 6px; border-color: color-mix(in srgb, currentColor 25%, transparent); font-weight: 500; }
+:root[data-visual-theme="next"] .gantt-row:hover .gantt-label:not(.muted) { background: var(--next-row-hover); }
+:root[data-visual-theme="next"] .unscheduled > button { padding: 12px; border-radius: 8px; margin-bottom: 4px; }
+
+/* Empty follows the upstream muted icon, balanced heading and dashed frame. */
+:root[data-visual-theme="next"] .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 48px 24px; margin-block: 24px; }
+:root[data-visual-theme="next"] .empty-mark { width: 40px; height: 40px; border-radius: 8px; background: var(--soft); color: var(--ink); border: 0; box-shadow: none; }
+:root[data-visual-theme="next"] .empty h2 { font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+:root[data-visual-theme="next"] .empty > p { color: var(--ink-soft); font-size: 13px; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root[data-visual-theme="next"] :is(.list-controls-disclosure, .task-add-task, .table-cell-value, .date-toolbar button, .filters > button, .gallery-columns .custom-select-trigger, .list-filter-panel button, .table-column-form button) { min-height: 44px; }
+  :root[data-visual-theme="next"] .task-table .task-cell-content > .task-title-edit { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-basis: 44px; }
+  :root[data-visual-theme="next"] .task-table .task-cell-edit { min-height: 44px; }
+  :root[data-visual-theme="next"] .list-controls .column-order-item button { width: 44px; height: 44px; min-height: 44px; }
+  :root[data-visual-theme="next"] .table-resource-toolbar { flex-wrap: wrap; padding: 6px; }
+  :root[data-visual-theme="next"] .empty { padding: 32px 16px; }
+}

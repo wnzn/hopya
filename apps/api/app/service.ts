@@ -1277,14 +1277,14 @@ export const service = {
       const member = await requirePermission(userId, wid, 'items:read')
       const canReadDocuments = member.permissions.includes('documents:read')
       const canReadTables = member.permissions.includes('tables:read')
-      const tableColumns = canReadTables ? await db.all<Record<string, unknown> & { id: string; options: string }>('SELECT id,workspaceId,tableId,name,type,options,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? ORDER BY tableId,position,id', wid) : []
+      const tableColumns = canReadTables ? await db.all<Record<string, unknown> & { id: string; options: string; optionColors: string }>('SELECT id,workspaceId,tableId,name,type,options,optionColors,position,createdAt,updatedAt FROM table_columns WHERE workspaceId=? ORDER BY tableId,position,id', wid) : []
       const tableRecords = canReadTables ? await db.all<Record<string, unknown> & { id: string; data: string }>('SELECT id,workspaceId,tableId,data,createdAt,updatedAt FROM table_records WHERE workspaceId=? ORDER BY tableId,createdAt,id', wid) : []
-      return { version: 8, exportedAt: now(), workspace: await db.get('SELECT * FROM workspaces WHERE id=?', wid), nodes: await service.listNodes(userId, wid),
+      return { version: 9, exportedAt: now(), workspace: await db.get('SELECT * FROM workspaces WHERE id=?', wid), nodes: await service.listNodes(userId, wid),
         documents: canReadDocuments ? await db.all('SELECT * FROM documents WHERE workspaceId=? ORDER BY createdAt,id', wid) : [],
         documentPages: canReadDocuments ? await db.all('SELECT documentId,itemId,position,createdAt FROM document_pages WHERE workspaceId=? ORDER BY documentId,position,createdAt,itemId', wid) : [],
         documentSubpages: canReadDocuments ? await db.all('SELECT documentId,pageDocumentId,position,placement,createdAt FROM document_subpages WHERE workspaceId=? ORDER BY documentId,position,createdAt,pageDocumentId', wid) : [],
         tables: canReadTables ? await db.all('SELECT id,workspaceId,parentId,name,icon,color,createdAt,updatedAt FROM tables WHERE workspaceId=? ORDER BY createdAt,id', wid) : [],
-        tableColumns: tableColumns.map(({ options, ...column }) => ({ ...column, options: JSON.parse(options) })),
+        tableColumns: tableColumns.map(({ options, optionColors, ...column }) => ({ ...column, options: JSON.parse(options), optionColors: JSON.parse(optionColors) })),
         tableRecords: tableRecords.map(({ data, ...record }) => ({ ...record, values: JSON.parse(data) })),
         tableSources: canReadTables ? await db.all('SELECT l.tableId,c.dialect,l.sourceSchema,l.sourceTable FROM table_links l JOIN table_connections c ON c.workspaceId=l.workspaceId AND c.id=l.connectionId WHERE l.workspaceId=? ORDER BY l.tableId', wid) : [],
         items: await service.listItems(userId, wid, { archived: 'include' }), fields: await service.listFields(userId, wid),
